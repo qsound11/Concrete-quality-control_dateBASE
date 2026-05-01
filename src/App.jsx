@@ -21,6 +21,7 @@ function App() {
   const [supervisor, setSupervisor] = useState('○○○技術顧問股份有限公司');
   const [contractor, setContractor] = useState('○○營造股份有限公司');
   const [theme, setTheme] = useState('dark');
+  const [specimensPerGroup, setSpecimensPerGroup] = useState(3);
   
   // Database states
   const [currentProjectId, setCurrentProjectId] = useState(null);
@@ -51,6 +52,7 @@ function App() {
         setContractor(project.contractor);
         setFcPrime(project.fcPrime);
         setFcrPrime(project.fcrPrime);
+        setSpecimensPerGroup(project.specimensPerGroup || 3);
         
         const records = await getProjectRecords(currentProjectId);
         if (records.length > 0) {
@@ -78,7 +80,8 @@ function App() {
         supervisor,
         contractor,
         fcPrime,
-        fcrPrime
+        fcrPrime,
+        specimensPerGroup
       });
       // Save records
       await updateAllRecords(currentProjectId, data);
@@ -89,7 +92,7 @@ function App() {
     }, 1000); // 1s debounce
 
     return () => clearTimeout(timer);
-  }, [data, fcPrime, fcrPrime, supervisor, contractor, currentProjectId, isLoading]);
+  }, [data, fcPrime, fcrPrime, supervisor, contractor, specimensPerGroup, currentProjectId, isLoading]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -109,7 +112,7 @@ function App() {
   const handleAddRow = () => {
     setData(prev => [
       ...prev,
-      { id: Date.now(), date: '', specimenId: '', x1: 0, x2: 0, x3: 0 }
+      { id: Date.now(), date: '', specimenId: '', x1: 0, x2: 0, x3: 0, x4: 0, x5: 0, x6: 0 }
     ]);
   };
 
@@ -138,15 +141,21 @@ function App() {
         const newData = [];
         for (let i = startIndex; i < lines.length; i++) {
           const cols = lines[i].split(',').map(s => s.trim());
-          if (cols.length >= 5) {
-            newData.push({
+          if (cols.length >= 3) {
+            const row = {
               id: Date.now() + i,
               date: cols[0],
-              specimenId: cols[1],
-              x1: Number(cols[2]) || 0,
-              x2: Number(cols[3]) || 0,
-              x3: Number(cols[4]) || 0
-            });
+              specimenId: cols[1]
+            };
+            // Map remaining columns to x1, x2, x3...
+            for (let j = 2; j < cols.length; j++) {
+              row[`x${j - 1}`] = Number(cols[j]) || 0;
+            }
+            // Ensure at least x1 to x6 exist to prevent undefined issues
+            for (let j = 1; j <= 6; j++) {
+              if (row[`x${j}`] === undefined) row[`x${j}`] = 0;
+            }
+            newData.push(row);
           }
         }
         
@@ -157,7 +166,7 @@ function App() {
             await updateAllRecords(currentProjectId, newData);
           }
         } else {
-          alert('解析 CSV 失敗，請確認格式（以逗號分隔）是否為：日期,試體編號,X1,X2,X3');
+          alert('解析 CSV 失敗，請確認格式（以逗號分隔）是否為：日期,試體編號,X1,X2,X3[,X4]');
         }
       } catch (err) {
         alert('讀取檔案發生錯誤');
@@ -171,7 +180,7 @@ function App() {
     window.print();
   };
 
-  const { rows: processedData, summary } = useMemo(() => processData(data), [data]);
+  const { rows: processedData, summary } = useMemo(() => processData(data, specimensPerGroup), [data, specimensPerGroup]);
   const aciEval = useMemo(() => getACIEvaluation(summary.s, summary.v1, false), [summary]);
   const compliance = useMemo(() => checkCompliance(processedData, fcPrime), [processedData, fcPrime]);
 
@@ -255,6 +264,26 @@ function App() {
             <label>目標強度 fcr' (kgf/cm²)</label>
             <input type="number" value={fcrPrime} onChange={(e) => setFcrPrime(Number(e.target.value))} />
           </div>
+          <div className="input-group">
+            <label>每組試體數量 (n)</label>
+            <select 
+              value={specimensPerGroup} 
+              onChange={(e) => setSpecimensPerGroup(Number(e.target.value))}
+              style={{
+                width: '100%',
+                padding: '0.6rem',
+                borderRadius: '6px',
+                background: 'var(--bg-tertiary)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-color)',
+                fontSize: '0.95rem'
+              }}
+            >
+              {[2, 3, 4, 5, 6].map(n => (
+                <option key={n} value={n}>{n} 個</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -274,6 +303,7 @@ function App() {
         onDataChange={handleDataChange} 
         onAddRow={handleAddRow}
         onRemoveRow={handleRemoveRow}
+        specimensPerGroup={specimensPerGroup}
       />
       
       <EvaluationSummary 
@@ -287,7 +317,8 @@ function App() {
         data={processedData} 
         fc_prime={fcPrime} 
         fcr_prime={fcrPrime} 
-        x_bar={summary.x_bar} 
+        x_bar={summary.x_bar}
+        d2={summary.d2} 
       />
       
     </div>

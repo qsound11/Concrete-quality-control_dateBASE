@@ -23,14 +23,13 @@ const CustomDot = (props) => {
   );
 };
 
-export default function ControlCharts({ data, fc_prime, fcr_prime, x_bar }) {
+export default function ControlCharts({ data, fc_prime, fcr_prime, x_bar, d2 = 1.693 }) {
   const chartData = data.map((d, i) => ({
     ...d,
     index: i + 1
   }));
 
   // Calculate V1 reference lines for the Range chart (V1 = R / d2 / X * 100) -> R = V1 * X * d2 / 100
-  const d2 = 1.693;
   const v1_5 = Number((5 * x_bar * d2 / 100).toFixed(1));
   const v1_4 = Number((4 * x_bar * d2 / 100).toFixed(1));
   const v1_3 = Number((3 * x_bar * d2 / 100).toFixed(1));

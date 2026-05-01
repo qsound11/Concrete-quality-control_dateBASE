@@ -31,7 +31,7 @@ export default function EvaluationSummary({ summary, aciEval, compliance, fc_pri
             <span className={getBadgeClass(aciEval.v1_level)}>{aciEval.v1_level}</span>
           </h3>
           <div className="summary-value">{summary.v1}%</div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>組內標準偏差變異係數 (R/d2/X)</div>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>組內標準偏差變異係數 (R / {summary.d2} / X)</div>
         </div>
 
         <div className="summary-card">

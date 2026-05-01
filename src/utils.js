@@ -1,21 +1,47 @@
-export const d2 = 1.693; // For 3 specimens
+export const getD2 = (n) => {
+  const table = {
+    2: 1.128,
+    3: 1.693,
+    4: 2.059,
+    5: 2.326,
+    6: 2.534
+  };
+  return table[n] || 1.693;
+};
 
-export function calculateRowStats(x1, x2, x3) {
-  const avg = Math.round((Number(x1) + Number(x2) + Number(x3)) / 3);
-  const max = Math.max(x1, x2, x3);
-  const min = Math.min(x1, x2, x3);
-  const ri = max - min;
-  return { avg, ri };
+
+export function calculateRowStats(row, targetN = 3) {
+  const values = [];
+  for (let i = 1; i <= targetN; i++) {
+    const v = Number(row[`x${i}`]);
+    if (!isNaN(v) && v > 0) {
+      values.push(v);
+    }
+  }
+  
+  const n = values.length;
+  if (n === 0) return { avg: 0, ri: 0, n: 0 };
+  
+  const avg = Math.round(values.reduce((sum, v) => sum + v, 0) / n);
+  const ri = Math.max(...values) - Math.min(...values);
+  return { avg, ri, n };
 }
 
-export function processData(data) {
+export function processData(data, targetN = 3) {
   let processed = [];
+  let totalSpecimens = 0;
+  let rowsWithSpecimens = 0;
   let sumAvg = 0;
   let sumRi = 0;
 
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
-    const { avg, ri } = calculateRowStats(row.x1, row.x2, row.x3);
+    const { avg, ri, n } = calculateRowStats(row, targetN);
+    
+    if (n > 0) {
+      totalSpecimens += n;
+      rowsWithSpecimens++;
+    }
     
     sumAvg += avg;
     sumRi += ri;
@@ -54,6 +80,9 @@ export function processData(data) {
     sumSq += Math.pow(processed[i].avg - x_bar, 2);
   }
   const s = n > 1 ? Math.sqrt(sumSq / (n - 1)) : 0;
+
+  const groupN = targetN;
+  const d2 = getD2(groupN);
   
   const v1 = x_bar > 0 ? (r_bar / d2) / x_bar * 100 : 0;
 
@@ -64,7 +93,9 @@ export function processData(data) {
       x_bar: Number(x_bar.toFixed(2)),
       r_bar: Number(r_bar.toFixed(2)),
       s: Number(s.toFixed(2)),
-      v1: Number(v1.toFixed(2))
+      v1: Number(v1.toFixed(2)),
+      groupN,
+      d2
     }
   };
 }

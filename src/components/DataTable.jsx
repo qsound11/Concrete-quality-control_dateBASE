@@ -1,20 +1,19 @@
 import React from 'react';
 
-export default function DataTable({ data, onDataChange, onAddRow, onRemoveRow }) {
+export default function DataTable({ data, onDataChange, onAddRow, onRemoveRow, specimensPerGroup = 3 }) {
   const handleChange = (id, field, value) => {
     if (value !== '' && isNaN(value)) return;
     onDataChange(id, field, value);
   };
 
   const handleExport = () => {
-    const header = '組別,取樣日期,試體編號,X1,X2,X3,平均X,全距 Ri,強度(3組)移動平均,全距(10組)移動平均';
+    const xHeaders = Array.from({ length: specimensPerGroup }, (_, i) => `X${i + 1}`).join(',');
+    const header = `組別,取樣日期,試體編號,${xHeaders},平均X,全距 Ri,強度(3組)移動平均,全距(10組)移動平均`;
     const rows = data.map((row, index) => [
       index + 1,
       row.date,
       row.specimenId,
-      row.x1,
-      row.x2,
-      row.x3,
+      ...Array.from({ length: specimensPerGroup }, (_, i) => row[`x${i + 1}`] || 0),
       row.avg,
       row.ri,
       row.movingAvg3 !== null ? row.movingAvg3 : '',
@@ -39,14 +38,14 @@ export default function DataTable({ data, onDataChange, onAddRow, onRemoveRow })
             <th rowSpan="2">組別</th>
             <th rowSpan="2">取樣日期</th>
             <th rowSpan="2">試體編號</th>
-            <th colSpan="3">28天抗壓強度 (kgf/cm²)</th>
+            <th colSpan={specimensPerGroup}>28天抗壓強度 (kgf/cm²)</th>
             <th colSpan="2">試驗值</th>
             <th colSpan="2">移動平均值</th>
           </tr>
           <tr>
-            <th>X₁</th>
-            <th>X₂</th>
-            <th>X₃</th>
+            {Array.from({ length: specimensPerGroup }, (_, i) => (
+              <th key={i}>X<sub>{i + 1}</sub></th>
+            ))}
             <th>平均 X</th>
             <th>全距 Ri</th>
             <th>強度(3組)</th>
@@ -61,7 +60,7 @@ export default function DataTable({ data, onDataChange, onAddRow, onRemoveRow })
                 <input 
                   type="text" 
                   className="cell-input"
-                  value={row.date} 
+                  value={row.date || ''} 
                   onChange={(e) => handleChange(row.id, 'date', e.target.value)}
                 />
               </td>
@@ -69,34 +68,20 @@ export default function DataTable({ data, onDataChange, onAddRow, onRemoveRow })
                 <input 
                   type="text" 
                   className="cell-input"
-                  value={row.specimenId} 
+                  value={row.specimenId || ''} 
                   onChange={(e) => handleChange(row.id, 'specimenId', e.target.value)}
                 />
               </td>
-              <td>
-                <input 
-                  type="number" 
-                  className="cell-input"
-                  value={row.x1} 
-                  onChange={(e) => handleChange(row.id, 'x1', e.target.value)}
-                />
-              </td>
-              <td>
-                <input 
-                  type="number" 
-                  className="cell-input"
-                  value={row.x2} 
-                  onChange={(e) => handleChange(row.id, 'x2', e.target.value)}
-                />
-              </td>
-              <td>
-                <input 
-                  type="number" 
-                  className="cell-input"
-                  value={row.x3} 
-                  onChange={(e) => handleChange(row.id, 'x3', e.target.value)}
-                />
-              </td>
+              {Array.from({ length: specimensPerGroup }, (_, i) => (
+                <td key={i}>
+                  <input 
+                    type="number" 
+                    className="cell-input"
+                    value={row[`x${i + 1}`] || 0} 
+                    onChange={(e) => handleChange(row.id, `x${i + 1}`, e.target.value)}
+                  />
+                </td>
+              ))}
               <td style={{ fontWeight: 600 }}>{row.avg}</td>
               <td style={{ fontWeight: 600 }}>{row.ri}</td>
               <td>{row.movingAvg3 !== null ? row.movingAvg3 : '-'}</td>
